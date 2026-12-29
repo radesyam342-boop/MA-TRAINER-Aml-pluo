@@ -1,0 +1,30 @@
+name: Build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get AML SDK
+        run: |
+          git clone --depth 1 https://github.com/RusJJ/AndroidModLoader.git /tmp/aml
+          cp -r /tmp/aml/mod ./mod
+      - name: Compile 32-bit
+        run: |
+          printf '%s\n' \
+            'LOCAL_PATH := $(call my-dir)' \
+            'include $(CLEAR_VARS)' \
+            'LOCAL_MODULE := MATrainer' \
+            'LOCAL_SRC_FILES := main.cpp mod/logger.cpp' \
+            'LOCAL_C_INCLUDES := $(LOCAL_PATH)' \
+            'LOCAL_CFLAGS := -O2 -mfloat-abi=softfp -DNDEBUG -DAML32' \
+            'LOCAL_CPPFLAGS := -std=c++17' \
+            'LOCAL_LDLIBS := -llog' \
+            'include $(BUILD_SHARED_LIBRARY)' > Android.mk
+          printf '%s\n' 'APP_ABI := armeabi-v7a' 'APP_PLATFORM := android-21' 'APP_STL := c++_static' > Application.mk
+          $ANDROID_NDK_LATEST_HOME/ndk-build NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=Android.mk NDK_APPLICATION_MK=Application.mk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MATrainer
+          path: libs/armeabi-v7a/libMATrainer.so
+          
